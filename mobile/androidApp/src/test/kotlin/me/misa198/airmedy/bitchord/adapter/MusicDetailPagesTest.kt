@@ -53,6 +53,19 @@ class MusicDetailPagesTest {
     }
 
     @Test
+    fun customArtistArtworkOverridesDerivedArtwork() {
+        val state = ArtistDetailsUiState(
+            artist = LibraryArtist(id = "artist-a", name = "Artist A", artworkPath = "derived.webp"),
+            albums = listOf(album),
+            tracks = tracks,
+        )
+
+        val page = artistDetailPage(state, adapter, customArtworkPath = "artist/custom.webp")
+
+        assertEquals(File(".", "artist/custom.webp").toURI().toString(), page.thumbnailUrl)
+    }
+
+    @Test
     fun noListeningHistoryFallsBackToNewestRelease() {
         val page = artistDetailPage(
             ArtistDetailsUiState(

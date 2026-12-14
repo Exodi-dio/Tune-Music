@@ -6,19 +6,19 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal data class LocalLibraryUiState(
@@ -27,6 +27,7 @@ internal data class LocalLibraryUiState(
     val trackCount: Int = 0,
     val lastCompletedAtMs: Long? = null,
     val artistSeparators: List<String> = DefaultArtistSeparators,
+    val storageAccessGranted: Boolean = false,
     val error: String? = null,
 )
 
@@ -37,9 +38,9 @@ internal object LocalLibraryRuntime {
     private lateinit var indexer: LocalLibraryIndexer
     private val _uiState = MutableStateFlow(LocalLibraryUiState())
     val uiState: StateFlow<LocalLibraryUiState> = _uiState
-    private val indexMutex = Mutex()
     private var scope: CoroutineScope? = null
     private var indexJob: Job? = null
+    private var indexRequests: Channel<Long>? = null
     private var observer: ContentObserver? = null
 
     fun initialize(context: Context) {
@@ -51,6 +52,7 @@ internal object LocalLibraryRuntime {
             scanner = LocalAudioTreeScanner(appContext.contentResolver),
             extractor = PlatformLocalMetadataExtractor(appContext, LocalArtworkCache(appContext.filesDir)),
             store = AndroidSyncRuntime.syncStore(),
+            metadataCache = LocalMetadataCacheStore(File(appContext.filesDir, "local-audio-metadata.json")),
             artistSeparators = { preferences.artistSeparators.first() },
         )
     }
@@ -58,10 +60,14 @@ internal object LocalLibraryRuntime {
     @Synchronized
     fun start(context: Context) {
         initialize(context)
+        refreshStorageAccess()
         if (scope?.isActive == true) return
         val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val requests = Channel<Long>(Channel.CONFLATED)
         scope = runtimeScope
+        indexRequests = requests
         registerObservers()
+        indexJob = runtimeScope.launch { consumeIndexRequests(requests) }
         runtimeScope.launch {
             preferences.folders.collect { folders ->
                 _uiState.value = _uiState.value.copy(folders = folders)
@@ -85,6 +91,8 @@ internal object LocalLibraryRuntime {
 
     @Synchronized
     fun stop() {
+        indexRequests?.close()
+        indexRequests = null
         indexJob?.cancel()
         indexJob = null
         observer?.let { appContext.contentResolver.unregisterContentObserver(it) }
@@ -115,7 +123,20 @@ internal object LocalLibraryRuntime {
         return LocalTrackDeletionResult(deleted, failed)
     }
 
-    fun reconcile() = scheduleIndex(delayMs = 0L)
+    fun refreshStorageAccess() {
+        if (!::appContext.isInitialized) return
+        val granted = hasLocalAudioAccess(appContext)
+        val changed = _uiState.value.storageAccessGranted != granted
+        _uiState.value = _uiState.value.copy(storageAccessGranted = granted)
+        if (changed && scope?.isActive == true) {
+            registerObservers(_uiState.value.folders)
+        }
+    }
+
+    fun reconcile() {
+        refreshStorageAccess()
+        scheduleIndex(delayMs = 0L)
+    }
 
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
@@ -123,38 +144,46 @@ internal object LocalLibraryRuntime {
 
     @Synchronized
     private fun scheduleIndex(delayMs: Long = 750L) {
-        val runtimeScope = scope ?: return
-        indexJob?.cancel()
-        indexJob = runtimeScope.launch {
-            delay(delayMs)
-            indexMutex.withLock {
-                val folders = preferences.folders.first()
-                _uiState.value = _uiState.value.copy(indexing = true, error = null)
-                try {
-                    val result = indexer.index(folders)
-                    val unavailable = result.unavailableRoots.isNotEmpty()
-                    val error = when {
-                        unavailable -> "A music folder is unavailable. Your previous library was kept; check its permission."
-                        result.scanFailures.isNotEmpty() -> "Some files or folders could not be read."
-                        result.metadataFailures.isNotEmpty() -> "Some track metadata could not be read; filename fallbacks were used."
-                        else -> null
-                    }
-                    _uiState.value = _uiState.value.copy(
-                        indexing = false,
-                        trackCount = if (unavailable) AndroidSyncRuntime.syncStore().tracks.first().size else result.trackCount,
-                        lastCompletedAtMs = System.currentTimeMillis(),
-                        error = error,
-                    )
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    _uiState.value = _uiState.value.copy(
-                        indexing = false,
-                        trackCount = AndroidSyncRuntime.syncStore().tracks.first().size,
-                        error = error.message ?: "Local library indexing failed.",
-                    )
-                }
+        indexRequests?.trySend(delayMs)
+    }
+
+    private suspend fun consumeIndexRequests(requests: Channel<Long>) {
+        for (initialDelayMs in requests) {
+            var delayMs = initialDelayMs
+            while (true) {
+                delay(delayMs)
+                delayMs = requests.tryReceive().getOrNull() ?: break
             }
+            indexCurrentLibrary()
+        }
+    }
+
+    private suspend fun indexCurrentLibrary() {
+        val folders = preferences.folders.first()
+        _uiState.value = _uiState.value.copy(indexing = true, error = null)
+        try {
+            val result = indexer.index(folders)
+            val unavailable = result.unavailableRoots.isNotEmpty()
+            val error = when {
+                unavailable -> "A music folder is unavailable. Your previous library was kept; check its permission."
+                result.scanFailures.isNotEmpty() -> "Some files or folders could not be read."
+                result.metadataFailures.isNotEmpty() -> "Some track metadata could not be read; filename fallbacks were used."
+                else -> null
+            }
+            _uiState.value = _uiState.value.copy(
+                indexing = false,
+                trackCount = if (unavailable) AndroidSyncRuntime.syncStore().tracks.first().size else result.trackCount,
+                lastCompletedAtMs = System.currentTimeMillis(),
+                error = error,
+            )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _uiState.value = _uiState.value.copy(
+                indexing = false,
+                trackCount = AndroidSyncRuntime.syncStore().tracks.first().size,
+                error = error.message ?: "Local library indexing failed.",
+            )
         }
     }
 
@@ -167,7 +196,9 @@ internal object LocalLibraryRuntime {
         }
         observer = newObserver
         val resolver = appContext.contentResolver
-        runCatching { resolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, newObserver) }
+        if (hasLocalAudioAccess(appContext)) {
+            runCatching { resolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, newObserver) }
+        }
         folders.forEach { folder ->
             runCatching { resolver.registerContentObserver(Uri.parse(folder.treeUri), true, newObserver) }
         }

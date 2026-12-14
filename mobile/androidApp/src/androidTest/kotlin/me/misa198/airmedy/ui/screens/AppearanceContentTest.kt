@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,8 +77,7 @@ class AppearanceContentTest {
     }
 
     @Test
-    fun liquidGlassOptionsCanBeChanged() {
-        var performance = false
+    fun progressiveBlurWorksWithoutLiquidGlassOptions() {
         var progressive = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
@@ -88,9 +86,8 @@ class AppearanceContentTest {
                     onThemeModeSelected = {},
                     reduceTransparency = false,
                     onReduceTransparencyChanged = {},
-                    playerState = PlayerAppearanceState(liquidGlass = true),
+                    playerState = PlayerAppearanceState(),
                     playerCallbacks = PlayerAppearanceCallbacks(
-                        onGlassPerformanceChanged = { performance = it },
                         onProgressiveBlurChanged = { progressive = it },
                     ),
                 )
@@ -98,11 +95,10 @@ class AppearanceContentTest {
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_liquid_glass)).assertIsEnabled()
-        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_glass_performance)).performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_liquid_glass)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_glass_performance)).assertDoesNotExist()
         composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_progressive_blur)).performClick()
 
-        assertTrue(performance)
         assertTrue(progressive)
     }
 

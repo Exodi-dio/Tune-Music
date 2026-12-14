@@ -1,5 +1,8 @@
 package me.misa198.airmedy.ui.screens
 
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
+import me.misa198.airmedy.local.LocalLibraryRuntime
 import me.misa198.airmedy.local.LocalLibraryUiState
 import me.misa198.airmedy.local.DefaultArtistSeparators
+import me.misa198.airmedy.local.localAudioPermissionForSdk
 import me.misa198.airmedy.local.localFolderLabel
 import me.misa198.airmedy.ui.components.ActionList
 import me.misa198.airmedy.ui.components.ActionListContainerStyle
@@ -46,9 +51,16 @@ internal fun LocalLibraryContent(
     onReconcile: () -> Unit,
     onAddArtistSeparator: (String) -> Unit = {},
     onRemoveArtistSeparator: (String) -> Unit = {},
+    onStorageAccessChanged: () -> Unit = LocalLibraryRuntime::refreshStorageAccess,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAirmedyColors.current
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        onStorageAccessChanged()
+        if (granted) onReconcile()
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
         HeroCard(
             symbol = MaterialSymbols.Library,
@@ -167,18 +179,36 @@ internal fun LocalLibraryContent(
             TextHelper(stringResource(R.string.local_library_separator_description))
         }
         ActionList(
-            items = listOf(
-                ActionListItem(
-                    labelRes = R.string.local_library_reconcile,
-                    leadingSymbol = MaterialSymbols.Refresh,
-                    trailingContent = {
-                        if (state.indexing) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.textMain)
-                    },
-                    onClick = if (state.indexing) null else onReconcile,
-                ),
-            ),
+            items = buildList {
+                if (!state.storageAccessGranted) {
+                    add(
+                        ActionListItem(
+                            labelRes = R.string.local_library_audio_access,
+                            leadingSymbol = MaterialSymbols.MusicNote,
+                            onClick = {
+                                audioPermissionLauncher.launch(localAudioPermissionForSdk(Build.VERSION.SDK_INT))
+                            },
+                        ),
+                    )
+                }
+                add(
+                    ActionListItem(
+                        labelRes = R.string.local_library_reconcile,
+                        leadingSymbol = MaterialSymbols.Refresh,
+                        trailingContent = {
+                            if (state.indexing) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.textMain)
+                            }
+                        },
+                        onClick = if (state.indexing) null else onReconcile,
+                    ),
+                )
+            },
             containerStyle = ActionListContainerStyle.Card,
         )
+        if (!state.storageAccessGranted) {
+            TextHelper(stringResource(R.string.local_library_audio_access_description))
+        }
         TextHelper(stringResource(R.string.local_library_live_description))
     }
 }

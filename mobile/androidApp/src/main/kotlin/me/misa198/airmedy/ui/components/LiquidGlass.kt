@@ -14,9 +14,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.blurEffect
 import dev.chrisbanes.haze.hazeEffect
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
-import me.misa198.airmedy.bitchord.components.isGlassSupported
-import me.misa198.airmedy.bitchord.components.liquidGlass
 import me.misa198.airmedy.bitchord.components.optimizedHazeEffect
 import me.misa198.airmedy.ui.theme.AirmedyColors
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -53,7 +50,7 @@ fun Modifier.liquidGlassBackground(
     }.background(glassTint ?: colors.glass)
 }
 
-/** Resolves real refraction only when an actual shape and live app backdrop are available. */
+/** Shared Haze material for shaped chrome; shape is retained by the caller's clip. */
 @Composable
 fun Modifier.resolvedGlassBackground(
     hazeState: HazeState?,
@@ -62,22 +59,12 @@ fun Modifier.resolvedGlassBackground(
     hazeBlurRadius: Dp = 16.dp,
     glassTint: Color? = null,
     progressive: Boolean = false,
-): Modifier {
-    if (!progressive && LocalLiquidGlassEnabled.current && isGlassSupported()) {
-        return liquidGlass(
-            shape = shape,
-            surfaceTint = glassTint ?: colors.glass,
-            fallbackColor = colors.glassOpaque,
-            blurRadius = hazeBlurRadius.value,
-        )
-    }
-    return liquidGlassBackground(
-        hazeState = hazeState,
-        colors = colors,
-        hazeBlurRadius = hazeBlurRadius,
-        glassTint = glassTint,
-        progressive = progressive,
-    )
-}
+): Modifier = liquidGlassBackground(
+    hazeState = hazeState,
+    colors = colors,
+    hazeBlurRadius = hazeBlurRadius,
+    glassTint = glassTint,
+    progressive = progressive,
+)
 
 internal val RectangularGlassShape = RoundedCornerShape(0.dp)

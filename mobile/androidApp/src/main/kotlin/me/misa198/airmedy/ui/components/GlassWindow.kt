@@ -13,9 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.ui.theme.AirmedyColors
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
-import me.misa198.airmedy.bitchord.components.isGlassSupported
-import me.misa198.airmedy.bitchord.components.liquidGlass
 
 val GlassWindowCorner = 28.dp
 val GlassWindowBorderWidth = 0.5.dp
@@ -28,21 +25,13 @@ fun Modifier.glassWindowBackground(
     shape: CornerBasedShape,
     allowRefraction: Boolean = true,
 ): Modifier {
-    val surface = if (allowRefraction && LocalLiquidGlassEnabled.current && isGlassSupported()) {
-        liquidGlass(
-            shape = shape,
-            surfaceTint = colors.glass,
-            fallbackColor = colors.glassOpaque,
-            blurRadius = 24f,
-        )
-    } else {
-        clip(shape).liquidGlassBackground(
+    return clip(shape)
+        .liquidGlassBackground(
             hazeState = hazeState,
             colors = colors,
             hazeBlurRadius = 24.dp,
         )
-    }
-    return surface.border(GlassWindowBorderWidth, colors.borderGlass, shape)
+        .border(GlassWindowBorderWidth, colors.borderGlass, shape)
 }
 
 @Composable

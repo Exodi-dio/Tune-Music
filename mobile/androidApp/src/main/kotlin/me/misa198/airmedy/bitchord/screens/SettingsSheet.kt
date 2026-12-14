@@ -150,7 +150,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import me.misa198.airmedy.bitchord.components.PillSegmentedControl
-import me.misa198.airmedy.bitchord.components.isGlassSupported
 import me.misa198.airmedy.bitchord.components.languageDisplayNameRes
 import me.misa198.airmedy.bitchord.components.MessageState
 import me.misa198.airmedy.bitchord.components.SearchField
@@ -261,10 +260,7 @@ internal fun SettingsScreen(
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
-    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
-    val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
@@ -869,20 +865,22 @@ internal fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
-            val reduceAnimationTitle = stringResource(R.string.bitchord_android_reduce_animation)
-            row(reduceAnimationTitle, "motion") {
-                SettingsRow(
-                    icon = SfIcons.MotionPhotosOff,
-                    title = reduceAnimationTitle,
-                    subtitle = stringResource(R.string.bitchord_android_reduce_animation_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceAnimation,
-                            onCheckedChange = AppSettings::setReduceAnimation,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
-                )
+            if (playerTheme != PlayerTheme.ADAPTIVE) {
+                val reduceAnimationTitle = stringResource(R.string.bitchord_android_reduce_animation)
+                row(reduceAnimationTitle, "motion") {
+                    SettingsRow(
+                        icon = SfIcons.MotionPhotosOff,
+                        title = reduceAnimationTitle,
+                        subtitle = stringResource(R.string.bitchord_android_reduce_animation_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = reduceAnimation,
+                                onCheckedChange = AppSettings::setReduceAnimation,
+                            )
+                        },
+                        onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                    )
+                }
             }
             val reduceDynamicBlurTitle = stringResource(R.string.bitchord_android_reduce_dynamic_blur)
             row(reduceDynamicBlurTitle, "blur", "performance") {
@@ -914,50 +912,19 @@ internal fun SettingsScreen(
                     onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
                 )
             }
-            val liquidGlassTitle = stringResource(R.string.bitchord_android_liquid_glass)
-            row(liquidGlassTitle, "glass", "blur") {
+            val progressiveBlurTitle = stringResource(R.string.bitchord_android_progressive_blur)
+            row(progressiveBlurTitle, "blur", "status bar", "top") {
                 SettingsRow(
                     icon = SfIcons.AutoAwesome,
-                    title = liquidGlassTitle,
-                    subtitle = stringResource(
-                        if (liquidGlassSupported) {
-                            R.string.bitchord_android_liquid_glass_subtitle
-                        } else {
-                            R.string.bitchord_android_liquid_glass_unavailable
-                        },
-                    ),
-                    enabled = liquidGlassSupported,
+                    title = progressiveBlurTitle,
                     trailing = {
                         IosSwitch(
-                            checked = liquidGlass,
-                            onCheckedChange = AppSettings::setLiquidGlass,
-                            enabled = liquidGlassSupported,
+                            checked = progressiveBlur,
+                            onCheckedChange = AppSettings::setProgressiveBlur,
                         )
                     },
-                    onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
+                    onClick = { AppSettings.setProgressiveBlur(!progressiveBlur) },
                 )
-            }
-            // One line each, like Direct Source Stream under Sources, and only
-            // while Liquid Glass is on: they qualify the glass rather than standing
-            // on their own. Progressive Blur has its own switch because it costs
-            // frames of its own. Reduce dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
-                val glassPerformanceTitle = stringResource(R.string.bitchord_android_glass_performance)
-                row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
-                    SettingsSubRow(
-                        title = glassPerformanceTitle,
-                        checked = glassPerformance,
-                        onCheckedChange = AppSettings::setGlassPerformance,
-                    )
-                }
-                val progressiveBlurTitle = stringResource(R.string.bitchord_android_progressive_blur)
-                row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
-                    SettingsSubRow(
-                        title = progressiveBlurTitle,
-                        checked = progressiveBlur,
-                        onCheckedChange = AppSettings::setProgressiveBlur,
-                    )
-                }
             }
             // Listed at every width: the page itself keeps the framed sleeve
             // wherever a square the window's width wouldn't fit — see

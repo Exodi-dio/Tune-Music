@@ -44,7 +44,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.misa198.airmedy.R
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
 import me.misa198.airmedy.bitchord.settings.AppSettings
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
@@ -120,7 +119,7 @@ fun AirmedyBottomSheet(
             decorFitsSystemWindows = false,
         ),
     ) {
-        GlassDialogWindowEffect(dimAmount = 0f, enabled = LocalLiquidGlassEnabled.current && !reduceDynamicBlur)
+        GlassDialogWindowEffect(dimAmount = 0f, enabled = !reduceDynamicBlur)
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier.fillMaxSize()

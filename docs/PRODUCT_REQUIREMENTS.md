@@ -5,7 +5,7 @@
 **Upstream base:** [Airmedy](https://github.com/misa198/airmedy)  
 **UI references:** [BitChord](https://github.com/kushagrasinghx/BitChord), [Retro Music](https://github.com/RetroMusicPlayer/RetroMusicPlayer)  
 **Repository:** https://github.com/Exodi-dio/Tune (renamed from Music for repository polish)
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-14
 
 This document preserves the owner's request and expands it into an implementation brief. It does not indicate that a requirement has already been implemented. Completion is recorded in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
 
@@ -415,3 +415,23 @@ The next candidate is **Tune 2.0.17 (`versionCode 31`)**, still prerelease only:
 - Build/test/package in GitHub Actions and publish only the normal APK/checksum through Exodi-dio as the next prerelease. Do not mark Latest without the owner's explicit approval.
 
 **Owner acceptance and promotion:** On 2026-12-08 the owner tested 2.0.17 and said **“Alright it's perfect now. Drop as latest release.”** The same Exodi-dio-authored release was promoted without rebuilding or changing its assets. It is now `prerelease: false`, `draft: false`, and GitHub Latest. Live official-release selection resolves `music-2.0.17` / `Tune-2.0.17.apk`; SHA-256 remains `624e7b29a4d9248c0a881ddfeec3ad38278af1586f4b81443599d16c820ced5a`. Older stable-signed installations can update in place; an installation already on 2.0.17 does not prompt for the same version.
+
+## 23. Smoothness, artist artwork, folder performance, and cleaner Home — 2026-12-14
+
+Starting from the Tune 2.0.20 prerelease, the owner requested the next prerelease with these improvements:
+
+> Alright, were on pre release 2.0.20, next pre release add these improvements, ui smoothness, artist screen cache and custom artist image option to add your own artist image, better transitions, our liquid glass doesn't work so remove our liquid glass to previously what it was before, that blurr. Next, transitions everywhere. Fluid, optimizations for lower end devices while keeping effects and everything intact, like make the app buttery smooth, better performance, storage permission access for better folder synching, fast on large folders too. Remove the reduce animations options for the adaptive theme. And redesign the home screen to be LEAGUES cleaner, better and esthetically good looking
+
+The owner then explicitly authorized implementation, additional polishing and prerelease delivery:
+
+> Also you do more polishes where I missed, fix what needs to be fixed and drop the next pre release I'll go test. Begin
+
+The active candidate is **Tune 2.0.21 (`versionCode 35`)**:
+
+- Remove the nonworking Liquid Glass/refraction path and restore the pre-2.0.20 Haze backdrop-blur presentation. Keep the existing translucent materials, legibility, accessibility fallbacks, artwork effects, and player behavior; do not replace the whole visual system with opaque screens.
+- Add restrained, fluid transitions across root destinations, nested pages, details, player panels, sheets, dialogs, and changing content. Avoid duplicate control decks, full-library recompositions, unbounded image/cache work, and always-on expensive effects. Preserve effects while reducing their cost on lower-end devices.
+- Cache artist-screen data/artwork efficiently for repeat visits and large libraries. Provide a working custom artist image picker with crop, persistence, immediate refresh, and reset to the derived/default image.
+- Give storage/audio permission a real role in local folder access and synchronization without requesting broad all-files access. Make initial and repeat scans efficient on large trees, coalesce redundant work, and preserve SAF/offline behavior and unavailable-root history.
+- Remove Adaptive-specific Reduce animations controls without removing Android's reduced-motion accessibility behavior or unrelated blur controls.
+- Redesign Home with a much cleaner hierarchy, restrained surfaces, compact quick actions, prioritized shelves, and bounded single-row track previews. Keep existing local navigation/playback actions working.
+- Include only additional fixes that are inspected and connected; expose no decorative or nonfunctional settings. Run compilation/tests/package checks only in GitHub Actions and publish only the normal signed APK/checksum as an Exodi-dio-authored prerelease. Do not mark 2.0.21 Latest; owner device and visual acceptance remain separate.

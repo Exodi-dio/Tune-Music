@@ -16,7 +16,11 @@ import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.playlistArtworkPaths
 
 /** Builds BitChord's real detail models from Tune's local library and listening history. */
-internal fun artistDetailPage(state: ArtistDetailsUiState, adapter: MusicSongAdapter): DetailPage {
+internal fun artistDetailPage(
+    state: ArtistDetailsUiState,
+    adapter: MusicSongAdapter,
+    customArtworkPath: String? = null,
+): DetailPage {
     val artist = requireNotNull(state.artist)
     val tracksByAlbum = state.tracks.groupBy(LibraryTrack::albumId)
     val listeningByTrack = state.listening
@@ -91,7 +95,7 @@ internal fun artistDetailPage(state: ArtistDetailsUiState, adapter: MusicSongAda
         browseId = "local:${artist.id}",
         title = artist.name,
         subtitle = "",
-        thumbnailUrl = adapter.artworkUrl(artist.artworkPath),
+        thumbnailUrl = adapter.artworkUrl(customArtworkPath ?: artist.artworkPath),
         songs = UiState.Success(topSongs),
         type = BrowseType.ARTIST,
         sections = sections,

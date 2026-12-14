@@ -94,12 +94,32 @@ class PlayerSettingsContentTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
         composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_full_screen_cover_art)).assertIsEnabled()
-        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_reduce_animation)).assertIsEnabled()
+        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_reduce_animation)).assertDoesNotExist()
         composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_show_total_duration)).assertIsEnabled()
         composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_hide_volume_bar)).assertIsNotEnabled()
         composeTestRule.onNodeWithText(context.getString(R.string.adaptive_background_style)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.adaptive_detailed_audio_format)).assertIsEnabled()
         composeTestRule.onNodeWithText(context.getString(R.string.adaptive_sharp_artwork)).assertIsEnabled()
+    }
+
+    @Test
+    fun defaultStyleKeepsReduceAnimationAvailable() {
+        var reduced = false
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                NowPlayingSettingsContent(
+                    playerState = PlayerAppearanceState(playerTheme = PlayerTheme.DEFAULT),
+                    playerCallbacks = PlayerAppearanceCallbacks(onReduceAnimationChanged = { reduced = it }),
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        composeTestRule.onNodeWithText(context.getString(R.string.bitchord_android_reduce_animation))
+            .assertIsEnabled()
+            .performClick()
+
+        assertTrue(reduced)
     }
 
     @Test

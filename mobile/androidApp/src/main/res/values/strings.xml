@@ -17,6 +17,7 @@
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_greeting_night">Good night</string>
+    <string name="home_welcome_subtitle">Your library, ready when you are.</string>
     <string name="home_top_artists">Top artists</string>
     <string name="home_top_albums">Top albums</string>
     <string name="home_recent_artists">Recently added artists</string>
@@ -121,6 +122,8 @@
     <string name="local_library_no_folders">Choose a folder to build your local library.</string>
     <string name="local_library_remove_folder">Remove music folder</string>
     <string name="local_library_reconcile">Reconcile now</string>
+    <string name="local_library_audio_access">Allow audio access for folder syncing</string>
+    <string name="local_library_audio_access_description">Audio access lets Tune receive Android media-library changes and reconcile your selected folders promptly. Folder permissions still work without it; Tune does not request all-files access.</string>
     <string name="local_library_live_description">Tune updates automatically when folder contents change. Reconcile now is only needed to recover from a document provider issue.</string>
     <string name="local_library_artist_separators">Artist separators</string>
     <string name="local_library_separator_default">Default</string>

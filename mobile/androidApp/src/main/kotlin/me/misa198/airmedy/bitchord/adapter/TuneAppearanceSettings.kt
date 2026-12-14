@@ -45,8 +45,6 @@ internal fun rememberPlayerAppearanceSettings(): PlayerSettingsSnapshot {
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
-    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
-    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
 
@@ -77,8 +75,6 @@ internal fun rememberPlayerAppearanceSettings(): PlayerSettingsSnapshot {
             swipeToPlayNext = swipeToPlayNext,
             stopOnTaskRemoved = stopOnTaskRemoved,
             sleepTimerFadeOut = sleepTimerFadeOut,
-            liquidGlass = liquidGlass,
-            glassPerformance = glassPerformance,
             progressiveBlur = progressiveBlur,
             dontRepeatSuggestions = dontRepeatSuggestions,
         ),
@@ -106,8 +102,6 @@ internal fun rememberPlayerAppearanceSettings(): PlayerSettingsSnapshot {
             onSwipeToPlayNextChanged = AppSettings::setSwipeToPlayNext,
             onStopOnTaskRemovedChanged = AppSettings::setStopOnTaskRemoved,
             onSleepTimerFadeOutChanged = AppSettings::setSleepTimerFadeOut,
-            onLiquidGlassChanged = AppSettings::setLiquidGlass,
-            onGlassPerformanceChanged = AppSettings::setGlassPerformance,
             onProgressiveBlurChanged = AppSettings::setProgressiveBlur,
             onDontRepeatSuggestionsChanged = AppSettings::setDontRepeatSuggestions,
             onSyncedLyricsChanged = AppSettings::setSyncedLyrics,

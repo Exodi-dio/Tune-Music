@@ -97,13 +97,15 @@ internal fun NowPlayingSettingsContent(
                             ),
                         )
                     }
-                    add(
-                        switchItem(
-                            R.string.bitchord_android_reduce_animation,
-                            playerState.reduceAnimation,
-                            playerCallbacks.onReduceAnimationChanged,
-                        ),
-                    )
+                    if (!adaptivePlayer) {
+                        add(
+                            switchItem(
+                                R.string.bitchord_android_reduce_animation,
+                                playerState.reduceAnimation,
+                                playerCallbacks.onReduceAnimationChanged,
+                            ),
+                        )
+                    }
                     add(
                         switchItem(
                             R.string.bitchord_android_disable_blend_effects,

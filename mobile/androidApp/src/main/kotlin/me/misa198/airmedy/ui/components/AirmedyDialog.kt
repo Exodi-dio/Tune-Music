@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
 import me.misa198.airmedy.bitchord.settings.AppSettings
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
@@ -67,7 +66,7 @@ fun AirmedyDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        GlassDialogWindowEffect(enabled = LocalLiquidGlassEnabled.current && !reduceDynamicBlur)
+        GlassDialogWindowEffect(enabled = !reduceDynamicBlur)
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)

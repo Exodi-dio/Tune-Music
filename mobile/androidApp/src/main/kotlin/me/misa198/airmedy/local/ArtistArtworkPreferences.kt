@@ -23,10 +23,10 @@ internal class ArtistArtworkPreferences(private val context: Context) {
         }.toMap()
     }
 
-    suspend fun setArtwork(artistId: String, uri: Uri) {
+    suspend fun setArtwork(artistId: String, uri: Uri, crop: LocalImageCrop = LocalImageCrop()) {
         require(artistId.isNotBlank()) { "Artist ID is blank" }
         mutex.withLock {
-            val path = LocalImages.store(context, uri, ArtworkDirectory, "artist", 1f, ArtworkTargetWidth)
+            val path = LocalImages.store(context, uri, ArtworkDirectory, "artist", 1f, ArtworkTargetWidth, crop)
             val previous = artwork.first()[artistId]
             context.artistArtworkDataStore.edit { preferences ->
                 preferences[stringPreferencesKey(artistId)] = path

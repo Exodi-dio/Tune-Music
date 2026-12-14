@@ -192,7 +192,7 @@ internal class LibraryTracksViewModel(
     }
 }
 
-internal const val HomeTrackLimit = 28
+internal const val HomeTrackLimit = 12
 
 internal fun keepListeningTracks(tracks: List<LibraryTrack>, lastListenedAt: Map<String, Long>): List<LibraryTrack> = tracks
     .filter { it.id in lastListenedAt }

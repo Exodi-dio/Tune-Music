@@ -178,7 +178,7 @@ onPrimary, text, success and quality tokens remain unchanged; monochrome images
 leave the neutral palette untouched.
 
 Glass uses `liquidGlassBackground` or existing glass primitives and applies Haze
-only with a `hazeSource`. With `reduceTransparency`, the shell creates no Haze
+only with a `hazeSource`; the 2.0.20 root refraction/LayerBackdrop path and its settings are removed. Separate dialogs/sheets retain platform blur-behind independently. With `reduceTransparency`, the shell creates no Haze
 state; a new feature must remain legible on that path. Strong blur belongs only
 to persistent navigation, never each row or card. Backdrop sampling stays at
 full resolution (`HazeInputScale.None`) in the shared helper, including header
@@ -198,10 +198,10 @@ than hard-coded bottom padding.
 
 | Area | Entry point | Preserve |
 | --- | --- | --- |
-| Home | `HomeContent` | State comes from the Home destination model; track actions use playback callbacks. Empty sections are omitted, and a one-track section uses one grid row. |
+| Home | `HomeContent` | State comes from the Home destination model; track actions use playback callbacks. A compact greeting and three equal-width quick actions lead prioritized, single-row shelves. Track previews are capped at 12 with stable keys/content types; empty sections are omitted. |
 | Insight | `InsightContent`, `InsightViewModel` | Derived listening/library analytics; filters and periods stay in the ViewModel. |
 | Library | `LibraryContent` and `Library*Content/ViewModel` | Virtualized lists; sort, filter, and page state belong to the ViewModel. |
-| Details | `Album/Artist/Genre/Composer/PlaylistDetailsContent` | ID selection is in `AppUiState`; playback builds its queue through the ViewModel/controller. |
+| Details | `Album/Artist/Genre/Composer/PlaylistDetailsContent` | ID selection is in `AppUiState`; playback builds its queue through the ViewModel/controller. Artist relationships are indexed per library snapshot; the active Artist action row offers persistent custom artwork with interactive crop/reset. |
 | Settings | `SettingsContent`, `AppearanceContent`, playback/sync/integration screens | Preferences and Android adapters are in the host/ViewModel. Lyrics Settings shows the source above the Providers and Formats cards. Desktop sync remains the default source. |
 | Player | `MiniPlayer`, `FullScreenPlayer`, Queue/Lyrics panels | Render `PlaybackModel`; all mutations use playback actions. |
 

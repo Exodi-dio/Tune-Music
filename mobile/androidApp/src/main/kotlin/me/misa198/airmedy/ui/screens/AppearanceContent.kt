@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.R
-import me.misa198.airmedy.bitchord.components.isGlassSupported
 import me.misa198.airmedy.bitchord.settings.AdaptiveBackgroundStyle
 import me.misa198.airmedy.bitchord.settings.AdaptiveLyricsFont
 import me.misa198.airmedy.bitchord.settings.PlayerTheme
@@ -50,8 +49,6 @@ internal data class PlayerAppearanceState(
     val swipeToPlayNext: Boolean = false,
     val stopOnTaskRemoved: Boolean = true,
     val sleepTimerFadeOut: Boolean = true,
-    val liquidGlass: Boolean = true,
-    val glassPerformance: Boolean = false,
     val progressiveBlur: Boolean = false,
     val dontRepeatSuggestions: Boolean = false,
 )
@@ -80,8 +77,6 @@ internal data class PlayerAppearanceCallbacks(
     val onSwipeToPlayNextChanged: (Boolean) -> Unit = {},
     val onStopOnTaskRemovedChanged: (Boolean) -> Unit = {},
     val onSleepTimerFadeOutChanged: (Boolean) -> Unit = {},
-    val onLiquidGlassChanged: (Boolean) -> Unit = {},
-    val onGlassPerformanceChanged: (Boolean) -> Unit = {},
     val onProgressiveBlurChanged: (Boolean) -> Unit = {},
     val onDontRepeatSuggestionsChanged: (Boolean) -> Unit = {},
     val onSyncedLyricsChanged: (Boolean) -> Unit = {},
@@ -137,28 +132,11 @@ internal fun AppearanceContent(
                     )
                     add(
                         switchItem(
-                            R.string.bitchord_android_liquid_glass,
-                            playerState.liquidGlass,
-                            playerCallbacks.onLiquidGlassChanged,
-                            enabled = isGlassSupported(),
+                            R.string.bitchord_android_progressive_blur,
+                            playerState.progressiveBlur,
+                            playerCallbacks.onProgressiveBlurChanged,
                         ),
                     )
-                    if (playerState.liquidGlass) {
-                        add(
-                            switchItem(
-                                R.string.bitchord_android_glass_performance,
-                                playerState.glassPerformance,
-                                playerCallbacks.onGlassPerformanceChanged,
-                            ),
-                        )
-                        add(
-                            switchItem(
-                                R.string.bitchord_android_progressive_blur,
-                                playerState.progressiveBlur,
-                                playerCallbacks.onProgressiveBlurChanged,
-                            ),
-                        )
-                    }
                 },
                 containerStyle = ActionListContainerStyle.Plain,
                 dividerStyle = ActionListDividerStyle.FullWidth,

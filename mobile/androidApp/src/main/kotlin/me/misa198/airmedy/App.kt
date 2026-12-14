@@ -82,12 +82,8 @@ import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.update.AppUpdate
 import me.misa198.airmedy.bitchord.components.UpdateAvailableDialog
-import me.misa198.airmedy.bitchord.components.LocalAppBackdrop
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
-import me.misa198.airmedy.bitchord.components.isGlassSupported
-import me.misa198.airmedy.bitchord.components.backdrop.backdrops.layerBackdrop
-import me.misa198.airmedy.bitchord.components.backdrop.backdrops.rememberLayerBackdrop
 import me.misa198.airmedy.bitchord.settings.AppSettings
+import me.misa198.airmedy.bitchord.theme.LocalBitChordReduceAnimation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private enum class EqualizerProfileSheet { Menu, Create, DeleteConfirmation }
@@ -160,13 +156,18 @@ internal fun App(
     val playlistsUiState = library.playlists.state
     val playbackState = playback.state
     val playbackQueue = playback.queue
+    val playbackTracksById = remember(playback.queueTracks) { playback.queueTracks.associateBy { it.id } }
+    val favoriteTrackIds = remember(playback.queueTracks) {
+        playback.queueTracks.filter { it.isFavorite() }.mapTo(mutableSetOf()) { it.id }
+    }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     AirmedyTheme(themeMode = uiState.themeMode) {
         CompositionLocalProvider(
             me.misa198.airmedy.ui.components.LocalMoodRadioMenuActions provides me.misa198.airmedy.ui.components.MoodRadioMenuActions(
                 playback.moodRadioEligibleTrackIds, playback.onStartMoodRadio,
             ),
+            LocalBitChordReduceAnimation provides reduceMotion,
         ) {
-        val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
         val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
         val appHazeState = rememberHazeState()
         val hazeState = if (uiState.reduceTransparency || reduceDynamicBlur) null else appHazeState
@@ -340,12 +341,6 @@ internal fun App(
             previousHeaderWasBlurred = isContentScrolled
             previousStackPage = currentStackPage
         }
-        val liquidGlassActive = liquidGlassEnabled && !uiState.reduceTransparency && !reduceDynamicBlur && isGlassSupported()
-        val appBackdrop = rememberLayerBackdrop()
-        CompositionLocalProvider(
-            LocalLiquidGlassEnabled provides liquidGlassActive,
-            LocalAppBackdrop provides appBackdrop,
-        ) {
         appUpdate?.let { update ->
             UpdateAvailableDialog(
                 version = update.version,
@@ -364,17 +359,12 @@ internal fun App(
             dismissKey = currentStackPage,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = if (liquidGlassActive && !isFullScreenPlayerVisible) {
-                    Modifier.fillMaxSize().layerBackdrop(appBackdrop)
-                } else {
-                    Modifier.fillMaxSize()
-                },
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
             AppDestinationContent(
                 stackPage = currentStackPage,
                 themeMode = uiState.themeMode,
                 reduceTransparency = uiState.reduceTransparency,
+                reduceMotion = reduceMotion,
                 hazeState = hazeState,
                 showInsights = uiState.showInsights,
                 navigationBottomPadding = navigationBottomPadding,
@@ -398,9 +388,9 @@ internal fun App(
                 onIntent = onIntent,
                 destinations = destinations,
                 playbackQueue = playbackQueue,
-                currentPlaybackTrack = playback.queueTracks.firstOrNull { it.id == playbackQueue.currentTrackId },
+                currentPlaybackTrack = playbackTracksById[playbackQueue.currentTrackId],
                 playbackPlaying = playbackState is PlaybackState.Playing,
-                favoriteTrackIds = playback.queueTracks.filter { it.isFavorite() }.mapTo(mutableSetOf()) { it.id },
+                favoriteTrackIds = favoriteTrackIds,
                 onPlayTracksAt = playback.onPlayTracksAt,
                 onShuffleTracks = playback.onShuffleTracks,
                 onTrackPlayNext = playback.onTrackPlayNext,
@@ -588,7 +578,7 @@ internal fun App(
                 is PlaybackState.Paused -> state.item.trackId
                 else -> ""
             }
-            val currentPlaybackTrack = playback.queueTracks.firstOrNull { it.id == currentPlaybackTrackId }
+            val currentPlaybackTrack = playbackTracksById[currentPlaybackTrackId]
             NavigationChrome(
                 selectedDestination = uiState.selectedDestination,
                 destinations = navigationDestinations,
@@ -697,7 +687,7 @@ internal fun App(
                     trackContextSheet = TrackContextBottomSheetRequest.Playlist(songs.map { it.videoId })
                 },
                 onFindLyrics = { selected ->
-                    playback.queueTracks.firstOrNull { it.id == selected.videoId }?.let { track ->
+                    playbackTracksById[selected.videoId]?.let { track ->
                         setFullScreenPlayerVisible(false)
                         trackContextSheet = TrackContextBottomSheetRequest.FindLyrics(track)
                     }
@@ -740,7 +730,6 @@ internal fun App(
                 )
             }
             }
-        }
         }
         BackHandler(enabled = isFullScreenPlayerVisible) {
             setFullScreenPlayerVisible(false)

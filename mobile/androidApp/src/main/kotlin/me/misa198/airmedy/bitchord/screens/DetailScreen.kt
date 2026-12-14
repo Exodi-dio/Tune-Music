@@ -164,6 +164,7 @@ import me.misa198.airmedy.bitchord.components.MessageState
 import me.misa198.airmedy.bitchord.components.PAGE_GUTTER
 import me.misa198.airmedy.bitchord.components.NUMBERED_ROW_DIVIDER_INSET
 import me.misa198.airmedy.bitchord.components.RowMoreButton
+import me.misa198.airmedy.ui.components.ArtistArtworkMenu
 import me.misa198.airmedy.bitchord.components.ROW_DIVIDER_INSET
 import me.misa198.airmedy.bitchord.components.SHELF_CARD_WIDTH
 import me.misa198.airmedy.bitchord.components.SongRow
@@ -308,6 +309,9 @@ fun DetailScreen(
     onSectionItemClick: (ShelfItem) -> Unit,
     onArtistClick: (String, String) -> Unit,
     onAddSuggested: (Song) -> Unit,
+    hasCustomArtistArtwork: Boolean = false,
+    onChooseArtistArtwork: (() -> Unit)? = null,
+    onRemoveArtistArtwork: (() -> Unit)? = null,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
@@ -386,7 +390,11 @@ fun DetailScreen(
         mutableStateOf(if (isArtist) AppleArtistArtRepository.cached(page.browseId) else null)
     }
     val songsLoading = page.songs is UiState.Loading
-    LaunchedEffect(page.browseId, page.title, songsLoading) {
+    LaunchedEffect(page.browseId, page.title, songsLoading, hasCustomArtistArtwork) {
+        if (hasCustomArtistArtwork) {
+            appleArt = null
+            return@LaunchedEffect
+        }
         if (isArtist && !songsLoading) {
             appleArt = AppleArtistArtRepository.artFor(page.browseId, page.title) { page.appleCatalogue() } ?: appleArt
         }
@@ -605,6 +613,9 @@ fun DetailScreen(
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
                         playColor = appleArt?.keyColor?.let { Color(it) },
+                        hasCustomArtwork = hasCustomArtistArtwork,
+                        onChooseArtwork = onChooseArtistArtwork,
+                        onRemoveArtwork = onRemoveArtistArtwork,
                     )
                 }
             }
@@ -1563,7 +1574,11 @@ private fun ActionRow(
     onToggleSubscription: (() -> Unit)? = null,
     /** Apple's fill for the Play circle; null leaves it white. */
     playColor: Color? = null,
+    hasCustomArtwork: Boolean = false,
+    onChooseArtwork: (() -> Unit)? = null,
+    onRemoveArtwork: (() -> Unit)? = null,
 ) {
+    var artworkMenuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1586,7 +1601,22 @@ private fun ActionRow(
             containerColor = playColor ?: Color.White,
         )
 
-        if (subscription != null) {
+        if (onChooseArtwork != null) {
+            ArtistArtworkMenu(
+                expanded = artworkMenuExpanded,
+                hasCustomArtwork = hasCustomArtwork,
+                onDismiss = { artworkMenuExpanded = false },
+                onChoose = { onChooseArtwork() },
+                onRemove = { onRemoveArtwork?.invoke() },
+            ) {
+                CircleIconButton(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.artist_artwork_choose),
+                    onClick = { artworkMenuExpanded = true },
+                    size = ARTIST_SIDE_BUTTON,
+                )
+            }
+        } else if (subscription != null) {
             CircleIconButton(
                 icon = if (subscription.subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                 contentDescription = stringResource(

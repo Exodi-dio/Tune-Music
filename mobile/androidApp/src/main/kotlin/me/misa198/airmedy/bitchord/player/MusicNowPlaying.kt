@@ -109,8 +109,12 @@ internal fun MusicNowPlaying(
         is PlaybackState.Paused -> current.item
         else -> null
     } ?: return
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    var mounted by remember { mutableStateOf(false) }
+    if (!visible && !mounted) return
     val queueTracks = playback.queueTracks
-    val track = queueTracks.firstOrNull { it.id == item.trackId } ?: LibraryTrack(
+    val tracksById = remember(queueTracks) { queueTracks.associateBy(LibraryTrack::id) }
+    val track = tracksById[item.trackId] ?: LibraryTrack(
         id = item.trackId,
         title = item.title,
         artists = item.artist,
@@ -120,16 +124,24 @@ internal fun MusicNowPlaying(
         audioPath = item.audioPath,
         trackNumber = item.trackNumber,
     )
-    val song = adapter.song(
-        track = track,
-        playbackSource = track.album.takeIf(String::isNotBlank),
-        playbackSourceId = track.albumId.takeIf(String::isNotBlank),
-        playbackSourceType = me.misa198.airmedy.bitchord.model.PlaybackSourceType.BROWSE,
-    )
-    val tracksById = remember(queueTracks) { queueTracks.associateBy(LibraryTrack::id) }
-    val queue = playback.queue.activeTrackIds.mapNotNull { id ->
-        tracksById[id]?.let {
-            adapter.song(it, musicQueueTier(id, playback.queue.userTrackIds, playback.queue.autoplayTrackIds))
+    val song = remember(track) {
+        adapter.song(
+            track = track,
+            playbackSource = track.album.takeIf(String::isNotBlank),
+            playbackSourceId = track.albumId.takeIf(String::isNotBlank),
+            playbackSourceType = me.misa198.airmedy.bitchord.model.PlaybackSourceType.BROWSE,
+        )
+    }
+    val queue = remember(
+        playback.queue.activeTrackIds,
+        tracksById,
+        playback.queue.userTrackIds,
+        playback.queue.autoplayTrackIds,
+    ) {
+        playback.queue.activeTrackIds.mapNotNull { id ->
+            tracksById[id]?.let {
+                adapter.song(it, musicQueueTier(id, playback.queue.userTrackIds, playback.queue.autoplayTrackIds))
+            }
         }
     }
     val queueIndex = playback.queue.currentIndex
@@ -154,12 +166,10 @@ internal fun MusicNowPlaying(
         position.report(positionMs, isPlaying = isPlaying)
     }
 
-    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     var menuSong by remember { mutableStateOf<Song?>(null) }
     var menuAnchor by remember { mutableStateOf<Rect?>(null) }
     var lyricsOffsetOpen by remember { mutableStateOf(false) }
     val playerMenuHaze = remember { HazeState() }
-    var mounted by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var lyricsProviderStates by remember(item.trackId) {
         mutableStateOf<Map<String, LyricsProviderState>>(emptyMap())
@@ -177,8 +187,14 @@ internal fun MusicNowPlaying(
         )
     }
     motion.windowInfo = LocalWindowInfo.current
-    LaunchedEffect(visible) {
-        if (visible) motion.open() else if (mounted) motion.close()
+    LaunchedEffect(visible, reduceMotion) {
+        if (reduceMotion) {
+            if (visible) mounted = true
+        } else if (visible) {
+            motion.open()
+        } else if (mounted) {
+            motion.close()
+        }
     }
     if (!mounted) return
 
@@ -208,6 +224,16 @@ internal fun MusicNowPlaying(
             confirmValueChange = confirmSheetValue,
             skipHiddenState = false,
         )
+    }
+    LaunchedEffect(visible, reduceMotion, sheetState) {
+        if (!reduceMotion) return@LaunchedEffect
+        if (visible) {
+            sheetState.show()
+        } else if (mounted) {
+            sheetState.hide()
+            mounted = false
+            onDismiss()
+        }
     }
     DisposableEffect(sheetState) {
         motion.sheet = sheetState

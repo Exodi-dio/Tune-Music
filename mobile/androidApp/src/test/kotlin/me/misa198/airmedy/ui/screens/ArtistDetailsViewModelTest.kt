@@ -31,6 +31,24 @@ class ArtistDetailsViewModelTest {
     }
 
     @Test
+    fun indexedDetailsReuseArtistTrackRelationships() {
+        val indexed = indexArtistDetails(
+            ArtistDetailsUiState(
+                allArtists = listOf(LibraryArtist("artist", "Artist")),
+                allAlbums = listOf(LibraryAlbum("album", "Album")),
+                tracks = listOf(
+                    LibraryTrack("match", "Match", "Artist", albumId = "album", metadataJson = metadata("artist")),
+                    LibraryTrack("other", "Other", "Other", albumId = "album", metadataJson = metadata("another")),
+                ),
+            ),
+        )
+
+        assertEquals(listOf("match"), indexed.tracksByArtistId?.get("artist")?.map { it.id })
+        assertEquals(listOf("match"), artistDetailsUiStateFor(indexed, "artist").tracks.map { it.id })
+        assertEquals(0, artistDetailsUiStateFor(indexed, "missing").tracks.size)
+    }
+
+    @Test
     fun detailsUseCanonicalArtistIdsRatherThanDisplayNames() {
         val state = ArtistDetailsUiState(
             allArtists = listOf(LibraryArtist("artist", "Shared Name")),

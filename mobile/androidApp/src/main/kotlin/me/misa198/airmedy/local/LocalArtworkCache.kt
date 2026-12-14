@@ -2,7 +2,9 @@ package me.misa198.airmedy.local
 
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.serialization.Serializable
 
+@Serializable
 internal data class LocalArtwork(
     val key: String,
     val sha256: String,

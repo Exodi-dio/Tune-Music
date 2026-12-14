@@ -1,13 +1,12 @@
 package me.misa198.airmedy.ui.navigation
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,6 +45,7 @@ import me.misa198.airmedy.StackPageEntry
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.components.HomeContent
 import me.misa198.airmedy.ui.components.StackPageLayout
+import me.misa198.airmedy.ui.components.rememberArtistArtwork
 import me.misa198.airmedy.ui.screens.AboutContent
 import me.misa198.airmedy.ui.screens.LibraryContent
 import me.misa198.airmedy.ui.screens.LibrarySearchContent
@@ -136,6 +136,7 @@ internal fun AppDestinationContent(
     stackPage: StackPageEntry,
     themeMode: ThemeMode,
     reduceTransparency: Boolean,
+    reduceMotion: Boolean = false,
     hazeState: HazeState?,
     showInsights: Boolean = true,
     navigationBottomPadding: Dp,
@@ -205,8 +206,12 @@ internal fun AppDestinationContent(
     }
     val context = LocalContext.current
     val detailSongAdapter = remember(context) { MusicSongAdapter(context.filesDir) }
-    val artistPage = remember(selectedArtistDetails, detailSongAdapter) {
-        selectedArtistDetails.artist?.let { artistDetailPage(selectedArtistDetails, detailSongAdapter) }
+    val artistArtwork = rememberArtistArtwork()
+    val selectedArtistArtworkPath = selectedArtistId?.let(artistArtwork.paths::get)
+    val artistPage = remember(selectedArtistDetails, detailSongAdapter, selectedArtistArtworkPath) {
+        selectedArtistDetails.artist?.let {
+            artistDetailPage(selectedArtistDetails, detailSongAdapter, selectedArtistArtworkPath)
+        }
     }
     val albumPage = remember(selectedAlbumDetails, detailSongAdapter) {
         selectedAlbumDetails.album?.let { albumDetailPage(selectedAlbumDetails, detailSongAdapter) }
@@ -321,17 +326,28 @@ internal fun AppDestinationContent(
                 targetState = stackPage,
                 modifier = modifier,
                 transitionSpec = {
-                    if (targetState.destination != initialState.destination) {
-                        fadeIn(animationSpec = tween(durationMillis = 200)) togetherWith
-                            fadeOut(animationSpec = tween(durationMillis = 200))
+                    if (reduceMotion) {
+                        fadeIn(animationSpec = tween(durationMillis = 100)) togetherWith
+                            fadeOut(animationSpec = tween(durationMillis = 100))
+                    } else if (targetState.destination != initialState.destination) {
+                        fadeIn(animationSpec = tween(durationMillis = 180)) togetherWith
+                            fadeOut(animationSpec = tween(durationMillis = 140))
                     } else if (isForwardTransition(targetState, initialState)) {
-                        (slideInHorizontally { it } togetherWith
-                            slideOutHorizontally { -it / 4 }).apply {
+                        ((slideInHorizontally(
+                            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                        ) { it / 3 } + fadeIn(animationSpec = tween(durationMillis = 200))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                            ) { -it / 5 } + fadeOut(animationSpec = tween(durationMillis = 160)))).apply {
                             targetContentZIndex = 1f
                         }
                     } else {
-                        (slideInHorizontally { -it / 4 } togetherWith
-                            slideOutHorizontally { it }).apply {
+                        ((slideInHorizontally(
+                            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        ) { -it / 5 } + fadeIn(animationSpec = tween(durationMillis = 180))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                            ) { it / 3 } + fadeOut(animationSpec = tween(durationMillis = 160)))).apply {
                             targetContentZIndex = 0f
                         }
                     }
@@ -614,6 +630,13 @@ internal fun AppDestinationContent(
                                     onMembershipChange = library.playlists.onMembershipChange,
                                     onCreatePlaylist = { name, ids -> library.playlists.onCreateWithTracks(name, null, ids) },
                                     onDeleteTrack = library.tracks.onDeleteTrack,
+                                    hasCustomArtistArtwork = selectedArtistArtworkPath != null,
+                                    onChooseArtistArtwork = selectedArtistId?.let { artistId ->
+                                        { artistArtwork.onChoose(artistId) }
+                                    },
+                                    onRemoveArtistArtwork = selectedArtistId?.let { artistId ->
+                                        { artistArtwork.onRemove(artistId) }
+                                    },
                                     contentPadding = contentPadding,
                                     hazeState = hazeState,
                                     listState = artistDetailsListState,

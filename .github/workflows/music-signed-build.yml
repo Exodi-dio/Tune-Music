@@ -6,12 +6,12 @@ on:
       version:
         description: Release version (must match mobile/androidApp/build.gradle.kts)
         required: true
-        default: 2.0.20
+        default: 2.0.21
         type: string
       tag:
         description: Release tag to create or update
         required: true
-        default: music-2.0.20
+        default: music-2.0.21
         type: string
 
 permissions:
@@ -141,7 +141,7 @@ jobs:
             BADGING=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK")
             grep -q "package: name='me.misa198.airmedy.app'" <<< "$BADGING"
             ! grep -qi "^testOnly=" <<< "$BADGING"
-            grep -q "versionCode='34'" <<< "$BADGING"
+            grep -q "versionCode='35'" <<< "$BADGING"
             grep -q "versionName='${{ inputs.version }}'" <<< "$BADGING"
             grep -q "application-label:'Tune'" <<< "$BADGING"
             "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$APK"

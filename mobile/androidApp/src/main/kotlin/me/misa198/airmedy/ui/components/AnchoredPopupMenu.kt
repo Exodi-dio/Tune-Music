@@ -78,7 +78,9 @@ private class AnchoredPopupMenuHostState {
             current.offset != request.offset ||
             current.width != request.width ||
             current.shape != request.shape ||
-            current.hazeState !== request.hazeState
+            current.hazeState !== request.hazeState ||
+            current.onDismissRequest !== request.onDismissRequest ||
+            current.menu !== request.menu
         ) {
             this.request = request
         }
@@ -154,6 +156,11 @@ private fun AnchoredPopupMenuOverlay(
                     spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f)
                 },
             )
+        }
+    }
+    SideEffect {
+        if (request != null && retainedRequest?.id === request.id && retainedRequest != request) {
+            retainedRequest = request
         }
     }
     val activeRequest = retainedRequest ?: return

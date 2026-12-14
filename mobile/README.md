@@ -1,5 +1,7 @@
 # Tune Mobile
 
+> **Tune 2.0.21 note (2026-12-15):** this prerelease restores the shared Haze blur instead of Liquid Glass refraction, adds fluid/reduced-motion page transitions and rendering optimizations, introduces persistent custom artist artwork with crop/reset plus indexed artist details, and redesigns Home with compact actions and bounded single-row shelves. Optional audio-only storage access drives media-library change observation; SAF folders still work without it. A persistent URI/size/mtime metadata cache and conflated indexing reduce repeat large-folder work. Cloud verification and owner device acceptance remain separate.
+
 > **Tune 2.0.17 note (2026-12-08):** Adaptive now uses the exact sampled lower-edge artwork RGB for its background instead of recoloring a dominant swatch. Smoothstep masks blend the sharp cover, a same-image 24dp blur, and that exact background with no abrupt band or independent Main backdrop tint. Only Adaptive changes. The owner approved 2.0.17 on 2026-12-08, and it is now the official Latest release with live updater selection verified.
 
 > **Tune 2.0.16 note (2026-12-08):** Adaptive's hero now uses a moderate top-aligned crop and a real 24dp blurred copy of the same pixels for the short bottom transition, eliminating the hard edge/flat lower field from 2.0.15. The upper art stays untinted; Lyrics/Queue thumbnails, wide cards, Default, Legacy, Simple, and mini players retain their existing rendering. This remains a prerelease, not Latest.

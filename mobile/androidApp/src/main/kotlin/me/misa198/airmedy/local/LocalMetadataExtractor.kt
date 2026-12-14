@@ -3,7 +3,9 @@ package me.misa198.airmedy.local
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import kotlinx.serialization.Serializable
 
+@Serializable
 internal data class LocalMetadata(
     val title: String,
     val artists: List<String>,
@@ -63,8 +65,6 @@ internal class PlatformLocalMetadataExtractor(
                 discNumber = localLeadingNumber(tag(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER)),
                 artwork = artwork,
             )
-        } catch (_: Exception) {
-            fallbackLocalMetadata(document)
         } finally {
             runCatching { retriever.release() }
         }

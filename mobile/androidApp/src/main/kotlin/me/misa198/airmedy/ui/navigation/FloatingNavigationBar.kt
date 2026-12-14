@@ -58,13 +58,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.AppDestination
-import me.misa198.airmedy.ui.components.resolvedGlassBackground
 import me.misa198.airmedy.ui.components.liquidGlassBackground
 import me.misa198.airmedy.ui.components.MaterialSymbol
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
-import me.misa198.airmedy.bitchord.components.LocalLiquidGlassEnabled
-import me.misa198.airmedy.bitchord.components.isGlassSupported
-import me.misa198.airmedy.bitchord.components.liquidGlass
 import me.misa198.airmedy.bitchord.settings.AppSettings
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -91,7 +87,6 @@ internal fun FloatingNavigationBar(
 ) {
     val colors = LocalAirmedyColors.current
     val density = LocalDensity.current
-    val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val outerPillShape = RoundedCornerShape(OuterPillRadius)
     Box(
@@ -110,14 +105,7 @@ internal fun FloatingNavigationBar(
                     .align(Alignment.CenterStart)
                     .requiredWidth(stableGlassWidth)
                     .requiredHeight(FloatingNavigationHeight)
-            }).let { base ->
-                if (useLiquidGlass) base.resolvedGlassBackground(
-                    hazeState = hazeState,
-                    colors = colors,
-                    shape = outerPillShape,
-                )
-                else base.liquidGlassBackground(hazeState, colors)
-            },
+            }).liquidGlassBackground(hazeState, colors),
         )
         Box(modifier = Modifier.fillMaxSize().padding(PillGap)) {
             if (fullNavigationContentAlpha < 1f) {
@@ -191,18 +179,8 @@ internal fun FloatingNavigationBar(
                         .offset(x = indicatorOffset)
                         .width(itemWidth)
                         .fillMaxSize()
-                        .let { base ->
-                            if (useLiquidGlass) {
-                                base.liquidGlass(
-                                    shape = RoundedCornerShape(InnerPillRadius),
-                                    surfaceTint = colors.navigationActive.copy(alpha = 0.24f),
-                                    fallbackColor = colors.glassOpaque,
-                                    blurRadius = 16f,
-                                )
-                            } else {
-                                base.clip(RoundedCornerShape(InnerPillRadius)).background(colors.navigationActive)
-                            }
-                        },
+                        .clip(RoundedCornerShape(InnerPillRadius))
+                        .background(colors.navigationActive),
                 )
                 FloatingNavigationVisuals(
                     destinations = destinations,

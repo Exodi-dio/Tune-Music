@@ -2,9 +2,11 @@ package me.misa198.airmedy.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -28,6 +30,9 @@ data class ArtistDetailsUiState(
     val playlists: List<LibraryPlaylist> = emptyList(),
     internal val allArtists: List<LibraryArtist> = emptyList(),
     internal val allAlbums: List<LibraryAlbum> = emptyList(),
+    internal val artistsById: Map<String, LibraryArtist>? = null,
+    internal val albumsById: Map<String, LibraryAlbum>? = null,
+    internal val tracksByArtistId: Map<String, List<LibraryTrack>>? = null,
 )
 
 internal class ArtistDetailsViewModel(
@@ -50,14 +55,17 @@ internal class ArtistDetailsViewModel(
         syncStore.dailyTrackListeningStats,
         syncStore.playlists,
     ) { artists, albums, tracks, listening, playlists ->
-        ArtistDetailsUiState(
-            tracks = tracks,
-            listening = listening,
-            playlists = playlists,
-            allArtists = artists,
-            allAlbums = albums,
+        indexArtistDetails(
+            ArtistDetailsUiState(
+                tracks = tracks,
+                listening = listening,
+                playlists = playlists,
+                allArtists = artists,
+                allAlbums = albums,
+            ),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailsUiState())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailsUiState())
 
     fun play(artistId: String, shuffle: Boolean) {
         val tracks = artistDetailsUiStateFor(uiState.value, artistId).tracks
@@ -71,14 +79,32 @@ internal class ArtistDetailsViewModel(
         artistDetailsUiStateFor(uiState.value, artistId).tracks.map(LibraryTrack::id)
 }
 
+internal fun indexArtistDetails(state: ArtistDetailsUiState): ArtistDetailsUiState {
+    val tracksByArtist = mutableMapOf<String, MutableList<LibraryTrack>>()
+    state.tracks.forEach { track ->
+        track.artistIds().forEach { artistId ->
+            tracksByArtist.getOrPut(artistId) { mutableListOf() }.add(track)
+        }
+    }
+    return state.copy(
+        artistsById = state.allArtists.associateBy(LibraryArtist::id),
+        albumsById = state.allAlbums.associateBy(LibraryAlbum::id),
+        tracksByArtistId = tracksByArtist,
+    )
+}
+
 internal fun artistDetailsUiStateFor(
     state: ArtistDetailsUiState,
     artistId: String,
 ): ArtistDetailsUiState {
-    val artist = state.allArtists.firstOrNull { it.id == artistId }
-    val artistTracks = state.tracks.filter { artistId in it.artistIds() }
+    val artist = state.artistsById?.get(artistId)
+        ?: state.allArtists.firstOrNull { it.id == artistId }
+    val artistTracks = state.tracksByArtistId?.get(artistId).orEmpty().ifEmpty {
+        if (state.tracksByArtistId == null) state.tracks.filter { artistId in it.artistIds() } else emptyList()
+    }
     val tracksByAlbumId = artistTracks.groupBy { it.albumIdentifier() }
-    val albums = state.allAlbums
+    val albumSource = state.albumsById?.values ?: state.allAlbums
+    val albums = albumSource
         .filter { it.id in tracksByAlbumId }
         .sortedWith(
             compareBy<LibraryAlbum, String>(libraryAlphabeticalComparator) { it.sortTitle }

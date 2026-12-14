@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeDown
@@ -620,9 +622,13 @@ class AppNavigationTest {
             )
         }
 
+        val homeList = composeTestRule.onNodeWithTag("home-content")
         composeTestRule.onNodeWithText(string(R.string.home_keep_listening)).assertIsDisplayed()
+        homeList.performScrollToNode(hasText(string(R.string.home_most_played)))
         composeTestRule.onNodeWithText(string(R.string.home_most_played)).assertIsDisplayed()
+        homeList.performScrollToNode(hasText(string(R.string.home_forgotten)))
         composeTestRule.onNodeWithText(string(R.string.home_forgotten)).assertIsDisplayed()
+        homeList.performScrollToNode(hasText("Keep listening two"))
         composeTestRule.onNodeWithText("Keep listening two").performClick()
 
         assertEquals("keep-2", playedTrackId)

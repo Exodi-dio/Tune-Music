@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -124,7 +125,7 @@ internal fun <T> AirmedyBottomSheetStack(
             label = "bottom-sheet-stack-content",
         ) { sheet ->
             androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().background(colors.glassOpaque),
             ) {
                 content(sheet.value)
             }
